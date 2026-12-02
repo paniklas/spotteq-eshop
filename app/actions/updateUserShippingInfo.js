@@ -20,17 +20,20 @@ export async function updateUserShippingInfo(formData, { onlyIfEmpty = false } =
     }
 
     const userInfo = await backendClient.fetch(
-        `*[_type == "userInfo" && userId == $userId][0]{ _id }`,
+        `*[_type == "userInfo" && userId == $userId][0]{ _id, _rev, "hasAddress": defined(shippingInfo.address) && shippingInfo.address != "" }`,
         { userId }
     );
     if (!userInfo?._id) return { ok: false, error: "Profile not found.", code: "notFound" };
 
+    // "Empty" means no street address, the same test the checkout page uses
+    // (hasSavedAddress): a profile can hold a shippingInfo object without one.
+    if (onlyIfEmpty && userInfo.hasAddress) return { ok: true };
+
     try {
-        const patch = backendClient.patch(userInfo._id);
-        await (onlyIfEmpty
-            ? patch.setIfMissing({ shippingInfo: parsed.data })
-            : patch.set({ shippingInfo: parsed.data })
-        ).commit();
+        const patch = backendClient.patch(userInfo._id).set({ shippingInfo: parsed.data });
+        // The emptiness check above must still hold when the write lands, or a
+        // save from another tab in between would be overwritten.
+        await (onlyIfEmpty ? patch.ifRevisionId(userInfo._rev) : patch).commit();
     } catch (err) {
         console.error("[updateUserShippingInfo]", err);
         return { ok: false, error: "Could not save your address. Please try again.", code: "saveFailed" };

@@ -6,6 +6,11 @@ export const client = createClient({
   dataset,
   apiVersion,
   useCdn: true,
+  // Explicit, as in backendClient: this client carries a token, and before API
+  // version 2025-02-19 a token query defaults to "raw" and returns drafts too
+  // (catalog pages, the product feed, the order lookup). Draft mode is
+  // unaffected: defineLive (live.js) sets the perspective on every fetch.
+  perspective: 'published',
   stega: {
     studioUrl:
       process.env.NODE_ENV === 'production'
