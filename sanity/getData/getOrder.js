@@ -12,6 +12,7 @@ export async function getOrder(orderNumber, viewToken, locale) {
       currency,
       totalPrice,
       amountDiscount,
+      shippingCost,
       status,
       orderDate,
       isGuestCheckout,

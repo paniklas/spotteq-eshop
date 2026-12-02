@@ -24,6 +24,7 @@ const ORDER_EMAIL_QUERY = `
     "couponCode": appliedCoupon.code,
     shippingAddress,
     billingAddress,
+    businessInvoice,
     boxNowLockerName,
     boxNowLockerAddress,
     // Set by the Stripe webhook's BoxNow step, which runs before the emails.

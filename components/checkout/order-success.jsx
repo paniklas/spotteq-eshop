@@ -15,6 +15,7 @@ const OrderPaid = ({ order, orderNumber, locale }) => {
   const t = useTranslations("checkout");
   const addr = order.shippingAddress;
   const fmt  = (n) => Number(n).toFixed(2).replace(".", ",");
+  const shippingCost = order.shippingCost ?? order.shippingMethod?.price ?? 0;
 
   return (
     <div className="flex flex-col gap-8">
@@ -122,7 +123,9 @@ const OrderPaid = ({ order, orderNumber, locale }) => {
                 {order.shippingMethod.name}
               </span>
               <span className="font-tt text-[14px] text-black-custom">
-                {order.shippingMethod.price === 0 ? t("success.free") : `${fmt(order.shippingMethod.price)}€`}
+                {/* What was charged, not the method's list price: the free-shipping
+                    threshold can zero it (create-payment-intent stores shippingCost). */}
+                {shippingCost === 0 ? t("success.free") : `${fmt(shippingCost)}€`}
               </span>
             </div>
           )}

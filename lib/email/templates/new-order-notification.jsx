@@ -39,6 +39,14 @@ export default function NewOrderNotificationEmail({ order, locale }) {
         </Section>
       ) : null}
 
+      {order.businessInvoice?.vatNumber ? (
+        <Section style={{ marginTop: "16px" }}>
+          <Label>{t.invoice}</Label>
+          <Text style={{ ...styles.text, margin: 0 }}>{order.businessInvoice.companyName}</Text>
+          <Text style={{ ...styles.text, margin: 0 }}>{t.vatNumber}: {order.businessInvoice.vatNumber}</Text>
+        </Section>
+      ) : null}
+
       <Text style={{ ...styles.muted, marginTop: "24px" }}>
         {orderConfirmation.orderNumber}: #{order.orderNumber}
       </Text>

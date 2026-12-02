@@ -189,7 +189,8 @@ async function handlePaymentSucceeded(paymentIntent) {
   if (isGatewayConfigured()) {
     try {
       const result = await submitInvoiceAndRecord(backendClient, orderId);
-      if (result.status !== "submitted") {
+      // "manual": a τιμολόγιο order, issued by hand — expected, not a failure.
+      if (result.status !== "submitted" && result.status !== "manual") {
         console.error(
           `[webhook] Invoice ${result.status} for order ${orderId}:`,
           result.error,

@@ -170,7 +170,7 @@
     },
     "cookieBanner": {
         "title": "We use cookies",
-        "description": "We use essential cookies to run the shop and, with your consent, analytics cookies to improve your experience.",
+        "description": "We use essential cookies to run the shop and, with your consent, analytics and advertising cookies to improve your experience and show you relevant offers.",
         "learnMore": "Learn more",
         "accept": "Accept All",
         "decline": "Decline",
@@ -402,6 +402,11 @@
         "saveInfo": "Save this information for next time",
         "useShippingAsBilling": "Use shipping address as billing address",
         "billingAddress": "Billing address",
+        "invoiceRequested": "I need an invoice (τιμολόγιο)",
+        "invoiceDetails": "Invoice details",
+        "vatNumber": "VAT number (ΑΦΜ)",
+        "invoiceCompanyName": "Company name",
+        "invoiceNote": "The invoice is issued to the company details and the billing address.",
         "noShippingMethods": "No shipping methods available. Please add them in the CMS.",
         "free": "FREE",
         "lockerRequired": "Please select a BoxNow locker before continuing.",
@@ -426,6 +431,8 @@
             "countryRequired": "Country is required",
             "phoneRequired": "Phone is required",
             "shippingMethodRequired": "Please select a shipping method",
+            "vatNumberInvalid": "Enter a valid Greek VAT number (9 digits).",
+            "invoiceCompanyRequired": "Company name is required",
             "agreeTermsRequired": "You must agree to the terms and conditions"
         },
         "summary": {

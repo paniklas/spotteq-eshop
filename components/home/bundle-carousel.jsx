@@ -58,20 +58,23 @@ const BundleCarousel = ({ bundles = [] }) => {
                 </motion.div>
             </div>
 
-            {/* Arrows — flank the card, sitting in the section gutter */}
+            {/* Arrows — flank the card, sitting in the section gutter. Fixed offset,
+                not a percentage: the track's height follows each card, so a
+                percentage moved the arrows on every slide. 146px = the mobile
+                card's pt-9 (36px) + half its 220px image (bundle-card.jsx). */}
             {count > 1 && (
                 <>
                     <button
                         onClick={prev}
                         aria-label={tA("previousBundle")}
-                        className="absolute left-0 top-[38%] -translate-y-1/2 z-10 rotate-180 text-black-custom cursor-pointer"
+                        className="absolute left-0 top-[146px] -translate-y-1/2 z-10 rotate-180 text-black-custom cursor-pointer"
                     >
                         <Arrow />
                     </button>
                     <button
                         onClick={next}
                         aria-label={tA("nextBundle")}
-                        className="absolute right-0 top-[38%] -translate-y-1/2 z-10 text-black-custom cursor-pointer"
+                        className="absolute right-0 top-[146px] -translate-y-1/2 z-10 text-black-custom cursor-pointer"
                     >
                         <Arrow />
                     </button>

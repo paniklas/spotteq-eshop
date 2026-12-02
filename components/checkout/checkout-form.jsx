@@ -168,6 +168,9 @@ const CheckoutForm = ({ shippingMethods = [], accountDefaults = null, firstOrder
       billingPostalCode: "",
       billingCountry: "GR",
       billingPhone: "",
+      invoiceRequested: false,
+      vatNumber: "",
+      invoiceCompanyName: "",
       shippingMethodId: shippingMethods.length === 1 ? shippingMethods[0]._id : "",
       agreeTerms: false,
     },
@@ -175,6 +178,7 @@ const CheckoutForm = ({ shippingMethods = [], accountDefaults = null, firstOrder
 
   const watchedPostalCode = useWatch({ control: form.control, name: "postalCode" });
   const watchedCity       = useWatch({ control: form.control, name: "city" });
+  const invoiceRequested  = useWatch({ control: form.control, name: "invoiceRequested" });
 
   const accountPrefilled = useRef(false);
   const prefilled = useRef(false);
@@ -322,36 +326,28 @@ const CheckoutForm = ({ shippingMethods = [], accountDefaults = null, firstOrder
         country: data.country,
         emailMarketing: data.emailMarketing,
         billingInfo,
+        // Τιμολόγιο: re-validated and stored on the order by create-payment-intent.
+        ...(data.invoiceRequested && {
+          invoice: {
+            vatNumber: data.vatNumber.trim(),
+            companyName: data.invoiceCompanyName.trim(),
+          },
+        }),
       };
 
-      if (data.saveInfo) {
-        if (accountDefaults) {
-          // Logged-in users: accountDefaults (from the Sanity profile) always wins over
-          // the guest localStorage cache on the next visit, so saving locally alone was
-          // a no-op for them — persist to the profile instead. Non-fatal on failure —
-          // checkout still proceeds, but the customer is told the address wasn't saved.
-          try {
-            const result = await updateUserShippingInfo({
-              firstName: data.firstName,
-              lastName: data.lastName,
-              company: data.company ?? "",
-              address: data.address,
-              apartment: data.apartment ?? "",
-              city: data.city,
-              postalCode: data.postalCode,
-              country: data.country,
-              phone: data.phone,
-            });
-            if (!result?.ok) {
-              console.error("[checkout] Failed to save shipping info to profile:", result?.error);
-              toast.error(t("saveInfoFailed"));
-            }
-          } catch (err) {
-            console.error("[checkout] Failed to save shipping info to profile:", err);
-            toast.error(t("saveInfoFailed"));
-          }
-        } else {
-          saveCustomerInfo({
+      // A signed-in customer with no saved address gets this one as their default
+      // even without ticking "save": otherwise the profile stays empty after the
+      // first order. Saved only if still empty (server-side setIfMissing), and
+      // silently: the customer didn't ask, so a failure isn't worth a toast.
+      const autoSaveToProfile = accountDefaults && !data.saveInfo && !accountDefaults.hasSavedAddress;
+
+      if (accountDefaults && (data.saveInfo || autoSaveToProfile)) {
+        // Logged-in users: accountDefaults (from the Sanity profile) always wins over
+        // the guest localStorage cache on the next visit, so saving locally alone was
+        // a no-op for them — persist to the profile instead. Non-fatal on failure —
+        // checkout still proceeds, but the customer is told the address wasn't saved.
+        try {
+          const result = await updateUserShippingInfo({
             firstName: data.firstName,
             lastName: data.lastName,
             company: data.company ?? "",
@@ -361,9 +357,28 @@ const CheckoutForm = ({ shippingMethods = [], accountDefaults = null, firstOrder
             postalCode: data.postalCode,
             country: data.country,
             phone: data.phone,
-            emailMarketing: data.emailMarketing,
-          });
+          }, { onlyIfEmpty: autoSaveToProfile });
+          if (!result?.ok) {
+            console.error("[checkout] Failed to save shipping info to profile:", result?.error);
+            if (!autoSaveToProfile) toast.error(t("saveInfoFailed"));
+          }
+        } catch (err) {
+          console.error("[checkout] Failed to save shipping info to profile:", err);
+          if (!autoSaveToProfile) toast.error(t("saveInfoFailed"));
         }
+      } else if (data.saveInfo) {
+        saveCustomerInfo({
+          firstName: data.firstName,
+          lastName: data.lastName,
+          company: data.company ?? "",
+          address: data.address,
+          apartment: data.apartment ?? "",
+          city: data.city,
+          postalCode: data.postalCode,
+          country: data.country,
+          phone: data.phone,
+          emailMarketing: data.emailMarketing,
+        });
       } else if (!accountDefaults) {
         clearCustomerInfo();
       }
@@ -750,6 +765,76 @@ const CheckoutForm = ({ shippingMethods = [], accountDefaults = null, firstOrder
                       </FormItem>
                     )}
                   />
+                </div>
+              )}
+
+              {/* ── Τιμολόγιο (optional) ─────────────────────────────────── */}
+              <FormField
+                control={form.control}
+                name="invoiceRequested"
+                render={({ field }) => (
+                  <FormItem className="flex items-center gap-3 space-y-0">
+                    <FormControl>
+                      <Checkbox
+                        checked={field.value}
+                        onCheckedChange={(checked) => {
+                          field.onChange(checked);
+                          if (!checked) {
+                            ["vatNumber", "invoiceCompanyName"].forEach((f) => {
+                              form.setValue(f, "");
+                              form.clearErrors(f);
+                            });
+                          }
+                        }}
+                        className="border-gray-mint data-[state=checked]:bg-black-custom data-[state=checked]:border-black-custom"
+                      />
+                    </FormControl>
+                    <span className="font-aeonik text-[12px] text-black-custom">
+                      {t("invoiceRequested")}
+                    </span>
+                  </FormItem>
+                )}
+              />
+
+              {invoiceRequested && (
+                <div className="flex flex-col gap-4 pt-4 border-t border-gray-mint">
+                  <p className="font-aeonik text-[15px] text-black-custom">{t("invoiceDetails")}</p>
+
+                  <FormField
+                    control={form.control}
+                    name="invoiceCompanyName"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormControl>
+                          <FloatingInput {...field} id="invoiceCompanyName" label={t("invoiceCompanyName")} autoComplete="organization" />
+                        </FormControl>
+                        <FormMessage className="font-aeonik text-[12px] text-red-500 mt-1" />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="vatNumber"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormControl>
+                          <FloatingInput
+                            {...field}
+                            id="vatNumber"
+                            label={t("vatNumber")}
+                            inputMode="numeric"
+                            autoComplete="off"
+                            // Digits only: a pasted "EL123456789" or spaced number keeps its digits.
+                            onChange={(e) => field.onChange(e.target.value.replace(/\D/g, "").slice(0, 9))}
+                          />
+                        </FormControl>
+                        <FormMessage className="font-aeonik text-[12px] text-red-500 mt-1" />
+                      </FormItem>
+                    )}
+                  />
+
+                  <p className="font-aeonik text-[12px] text-gray-text">{t("invoiceNote")}</p>
                 </div>
               )}
             </div>
