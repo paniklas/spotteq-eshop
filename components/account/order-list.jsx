@@ -35,7 +35,8 @@ const OrderCard = ({ order }) => {
     ];
 
     const subtotal = lines.reduce((sum, l) => sum + (l.price ?? 0) * (l.quantity ?? 0), 0);
-    const shippingCost = order.shippingMethod?.price ?? 0;
+    // What was charged: the free-shipping threshold can zero the method's price.
+    const shippingCost = order.shippingCost ?? order.shippingMethod?.price ?? 0;
     const discount = order.amountDiscount ?? 0;
     const addr = order.shippingAddress;
     const hasTracking = order.boxNowParcelId || order.boxNowLockerName || order.boxNowLockerAddress || order.boxNowParcelStatus;

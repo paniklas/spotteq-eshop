@@ -5,7 +5,7 @@ import { stripe } from "@/lib/stripe";
 import { backendClient } from "@/sanity/lib/backendClient";
 import { recordCouponUsage } from "@/app/actions/coupon";
 import { createDeliveryRequest } from "@/lib/boxnow";
-import { submitInvoiceAndRecord, isGatewayConfigured } from "@/lib/compliance-gateway";
+import { submitInvoiceAndRecord, isGatewayConfigured, recordManualInvoiceIfRequested } from "@/lib/compliance-gateway";
 import { isEmailConfigured } from "@/lib/email/resend";
 import { sendOrderPaidEmails } from "@/lib/email/order-emails";
 import { subscribeToNewsletter } from "@/lib/newsletter";
@@ -189,7 +189,8 @@ async function handlePaymentSucceeded(paymentIntent) {
   if (isGatewayConfigured()) {
     try {
       const result = await submitInvoiceAndRecord(backendClient, orderId);
-      if (result.status !== "submitted") {
+      // "manual": a τιμολόγιο order, issued by hand — expected, not a failure.
+      if (result.status !== "submitted" && result.status !== "manual") {
         console.error(
           `[webhook] Invoice ${result.status} for order ${orderId}:`,
           result.error,
@@ -200,6 +201,13 @@ async function handlePaymentSucceeded(paymentIntent) {
       // reaching here means Sanity itself failed, so the order has no
       // invoiceStatus at all. Log loudly — this one is invisible in Studio.
       console.error("[webhook] Could not record invoice outcome for order", orderId, err);
+    }
+  } else {
+    // No gateway: still flag a τιμολόγιο order "manual" so it shows in Studio.
+    try {
+      await recordManualInvoiceIfRequested(backendClient, orderId);
+    } catch (err) {
+      console.error("[webhook] Could not record manual invoice status for order", orderId, err);
     }
   }
 

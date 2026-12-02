@@ -217,6 +217,17 @@ export const orderType = defineType({
       ],
     }),
     defineField({
+      name: 'businessInvoice',
+      title: 'Τιμολόγιο',
+      type: 'object',
+      description: 'Filled only when the customer asked for a τιμολόγιο at checkout. These orders are not sent to the Compliance Gateway (it files retail receipts only): issue the τιμολόγιο manually, to these details and the billing address.',
+      readOnly: true,
+      fields: [
+        defineField({ name: 'companyName', title: 'Επωνυμία', type: 'string' }),
+        defineField({ name: 'vatNumber', title: 'ΑΦΜ', type: 'string' }),
+      ],
+    }),
+    defineField({
       name: 'status',
       title: 'Status',
       type: 'string',
@@ -297,6 +308,7 @@ export const orderType = defineType({
           { title: 'Failed', value: 'failed' },
           { title: 'Ambiguous — unconfirmed', value: 'ambiguous' },
           { title: 'Skipped (not configured)', value: 'skipped' },
+          { title: 'Manual — τιμολόγιο requested', value: 'manual' },
         ],
         layout: 'radio',
       },

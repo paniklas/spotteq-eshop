@@ -19,6 +19,7 @@ export async function getUserOrders({ userInfoId, locale }) {
             totalPrice,
             currency,
             amountDiscount,
+            shippingCost,
             isGuestCheckout,
             "itemCount": count(products) + count(bundles),
             shippingAddress,

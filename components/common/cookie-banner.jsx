@@ -6,9 +6,10 @@ import { Cookie, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import posthog from "posthog-js";
 import { Link } from "@/i18n/navigation";
-import { CONSENT_KEY } from "@/lib/cookie-consent";
+import { CONSENT_KEY, updateGoogleConsent } from "@/lib/cookie-consent";
 
-// The stored choice gates PostHog analytics: Accept opts in, Decline opts out,
+// The stored choice gates PostHog analytics and Google Tag Manager (Consent
+// Mode v2, see google-tag-manager.jsx): Accept opts in, Decline opts out,
 // and closing (X) leaves the visitor opted out (the default set in
 // instrumentation-client.js). Essential storage (cart, auth, payments) and
 // UserWay load regardless. Accept/decline persist in localStorage; closing
@@ -52,11 +53,13 @@ export default function CookieBanner() {
     const accept = () => {
         saveChoice(localStorage, "accepted");
         posthog.opt_in_capturing();
+        updateGoogleConsent(true);
     };
     const dismiss = () => saveChoice(sessionStorage, "dismissed");
     const decline = () => {
         saveChoice(localStorage, "declined");
         posthog.opt_out_capturing();
+        updateGoogleConsent(false);
     };
 
     return (

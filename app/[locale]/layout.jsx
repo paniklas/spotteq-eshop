@@ -7,6 +7,7 @@ import LocaleLanguageSetter from "@/components/common/locale-lng-setter";
 import FavouritesHydrator from "@/components/common/favourites-hydrator";
 import CookieBanner from "@/components/common/cookie-banner";
 import PostHogIdentify from "@/components/common/posthog-identify";
+import GoogleTagManager from "@/components/common/google-tag-manager";
 import SmoothScrolling from "@/utils/SmoothScrolling";
 import Navbar from '@/components/common/navbar';
 import { CartProvider } from '@/context/cart-context';
@@ -81,6 +82,9 @@ export default async function LocaleLayout({ children, params }) {
                 }} />
             </NextIntlClientProvider>
             <SanityLive />
+            {/* Here rather than the root layout for the same reason as UserWay
+                below: keeps GTM out of Sanity Studio and /sso-callback. */}
+            <GoogleTagManager />
             {/* UserWay accessibility widget. Lives here rather than in the root
                 layout so it stays out of Sanity Studio and /sso-callback;
                 lazyOnload keeps it off the critical path (hero, Stripe). */}

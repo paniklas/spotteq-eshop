@@ -8,6 +8,7 @@ import { stripe } from "@/lib/stripe";
 import { backendClient } from "@/sanity/lib/backendClient";
 import { getFirstOrderPromoPercent } from "@/sanity/getData/getFirstOrderPromo";
 import { isGreekMobile } from "@/utils/isGreekMobile";
+import { isValidGreekVat } from "@/lib/greekVat";
 
 // Points at the pending order + PI this browser most recently started, so a
 // Back → Continue cycle updates that order instead of creating another one.
@@ -296,6 +297,14 @@ const bodySchema = z.object({
         postalCode: z.string().optional(),
         country: countrySchema,
         phone: z.string().optional(),
+      })
+      .optional(),
+    // Τιμολόγιο requested. Re-checked here: the form's validation runs in the
+    // browser and can be skipped by posting straight to this endpoint.
+    invoice: z
+      .object({
+        vatNumber: z.string().trim().refine(isValidGreekVat),
+        companyName: z.string().trim().min(1).max(200),
       })
       .optional(),
   }),
@@ -739,6 +748,15 @@ export async function POST(req) {
         country:    customerInfo.billingInfo?.country    ?? customerInfo.country    ?? "",
         phone:      customerInfo.billingInfo?.phone      ?? customerInfo.phone      ?? "",
       },
+      // Τιμολόγιο details. Its presence is what marks the order for a manually
+      // issued τιμολόγιο: the Compliance Gateway files retail receipts only
+      // (lib/compliance-gateway.js skips these orders).
+      ...(customerInfo.invoice ? {
+        businessInvoice: {
+          vatNumber:   customerInfo.invoice.vatNumber,
+          companyName: customerInfo.invoice.companyName,
+        },
+      } : {}),
       status:    "pending",
       orderDate: new Date().toISOString(),
       ...(userInfoRef ? { userInfo: { _type: "reference", _ref: userInfoRef } } : {}),
@@ -760,6 +778,7 @@ export async function POST(req) {
         ...(appliedCoupon   ? [] : ["appliedCoupon"]),
         ...(firstOrderDiscountApplied ? [] : ["firstOrderDiscountApplied"]),
         ...(boxNowLockerId  ? [] : ["boxNowLockerId", "boxNowLockerName", "boxNowLockerAddress"]),
+        ...(customerInfo.invoice ? [] : ["businessInvoice"]),
       ];
       sanityOrder = await backendClient
         .patch(reusableOrder._id)

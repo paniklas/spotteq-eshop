@@ -37,6 +37,8 @@ const Checkout = async ({ params }) => {
             postalCode: shipping.postalCode ?? "",
             country:    shipping.country    ?? "",
             phone:      shipping.phone      ?? "",
+            // No saved address yet: checkout saves this order's one as the default.
+            hasSavedAddress: Boolean(userInfo?.shippingInfo?.address),
         };
 
         if (!userInfo?.firstOrderDiscountUsed) {
