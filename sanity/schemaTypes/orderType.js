@@ -289,6 +289,15 @@ export const orderType = defineType({
       type: 'string',
       readOnly: true,
     }),
+    // When BoxNow created the event behind boxNowParcelStatus (its data.time).
+    // The BoxNow webhook ignores any event that is not newer, so a late or
+    // repeated delivery cannot roll the status back.
+    defineField({
+      name: 'boxNowEventTime',
+      title: 'BoxNow Event Time',
+      type: 'datetime',
+      readOnly: true,
+    }),
 
     // --- Compliance Gateway (myDATA / ΑΑΔΕ via Elorus) -----------------------
     // An invoice is a legal obligation, but the Stripe webhook must still return
