@@ -25,11 +25,12 @@ const STATUS_RANK = { pending: 0, paid: 1, shipped: 2, delivered: 3 };
 
 // The order status a BoxNow event should set, or null to leave it as is. Only
 // moves forward (delivered never falls back to shipped); a cancelling event may
-// end any order that is still in progress.
+// end an order that is still in progress, but not one already delivered — a
+// parcel returned after pickup is a customer return, for an admin to settle.
 function nextOrderStatus(current, target) {
   const from = current ?? "pending";
   if (!target || target === from || !(from in STATUS_RANK)) return null;
-  if (target === "cancelled") return target;
+  if (target === "cancelled") return STATUS_RANK[from] < STATUS_RANK.delivered ? target : null;
   return STATUS_RANK[target] > STATUS_RANK[from] ? target : null;
 }
 
@@ -104,6 +105,15 @@ export async function POST(req) {
     return NextResponse.json({ ok: true });
   }
 
+  // Without a valid data.time an event cannot be ordered against the others, so
+  // applying it could roll the parcel status back. BoxNow documents data.time on
+  // every event; warn loudly so a payload change shows up in the logs.
+  const eventMs = Date.parse(eventTime);
+  if (Number.isNaN(eventMs)) {
+    console.warn("[boxnow-webhook] Ignoring event without a valid data.time:", parcelId, event, eventTime);
+    return NextResponse.json({ ok: true });
+  }
+
   const order = await backendClient.fetch(
     `*[_type == "order" && boxNowParcelId == $parcelId][0]{ _id, _rev, status, boxNowEventTime }`,
     { parcelId }
@@ -116,19 +126,21 @@ export async function POST(req) {
   // BoxNow's guide: use data.time to drop invalid or duplicate updates. An event
   // no newer than the one already applied is a late retry or a repeat; answer
   // 200 so BoxNow stops resending it.
-  const eventMs = Date.parse(eventTime);
   const appliedMs = Date.parse(order.boxNowEventTime);
-  if (!Number.isNaN(eventMs) && !Number.isNaN(appliedMs) && eventMs <= appliedMs) {
+  if (!Number.isNaN(appliedMs) && eventMs <= appliedMs) {
     return NextResponse.json({ ok: true });
   }
 
   // ifRevisionId: two events landing together must not both pass the time check
   // and then overwrite each other. The loser gets a 500 and BoxNow retries it,
   // by which time the check above sees the winner's time.
+  // The parcel fields update on every order, refunded and cancelled included:
+  // they record what BoxNow reports. Only the order status is admin-owned, and
+  // nextOrderStatus leaves it alone on those orders.
   const patch = backendClient
     .patch(order._id)
     .ifRevisionId(order._rev)
-    .set({ boxNowParcelStatus: event, ...(Number.isNaN(eventMs) ? {} : { boxNowEventTime: eventTime }) });
+    .set({ boxNowParcelStatus: event, boxNowEventTime: eventTime });
   const newStatus = nextOrderStatus(order.status, EVENT_TO_STATUS[event]);
   if (newStatus) {
     patch.set({ status: newStatus });
