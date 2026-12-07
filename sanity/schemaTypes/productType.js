@@ -327,16 +327,6 @@ export const productType = defineType({
       initialValue: true,
     }),
 
-    // Product Number of Visits
-    defineField({
-        name: 'numVisits',
-        title: 'Number of Visits',
-        type: 'number',
-        description: 'This is the number of visits to the product page.Higher number means more popular.',
-        validation: (Rule) => Rule.required().min(0),
-        initialValue: 0,
-    }),
-
     // Product Number of Sells
     defineField({
         name: 'numSells',
@@ -345,15 +335,6 @@ export const productType = defineType({
         description: 'This is the number of sells for the product.',
         validation: (Rule) => Rule.required().min(0),
         initialValue: 0,
-    }),
-
-    // Product Last Visited
-    defineField({
-        name: 'lastVisited',
-        title: 'Last Visited',
-        type: 'boolean',
-        description: 'This is the last time the product was visited.',
-        initialValue: false,
     }),
 
     // SEO Metadata Field
