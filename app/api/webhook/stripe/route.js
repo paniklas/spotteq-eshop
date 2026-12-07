@@ -415,10 +415,13 @@ async function decrementInventory(orderId) {
 
   if (!Object.keys(demand).length) return;
 
-  // One Sanity transaction for all decrements — atomic, minimal round trips
+  // One Sanity transaction for all decrements — atomic, minimal round trips.
+  // numSells counts the same units, bundle contents included. setIfMissing
+  // guards a product saved without the field, so the counter can never fail
+  // the inventory decrement it shares this transaction with.
   const tx = backendClient.transaction();
   for (const [productId, qty] of Object.entries(demand)) {
-    tx.patch(productId, (p) => p.dec({ inventory: qty }));
+    tx.patch(productId, (p) => p.dec({ inventory: qty }).setIfMissing({ numSells: 0 }).inc({ numSells: qty }));
   }
 
   try {
