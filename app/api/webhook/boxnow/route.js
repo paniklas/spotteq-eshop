@@ -19,6 +19,20 @@ const EVENT_TO_STATUS = {
   expired:               "cancelled",
 };
 
+// Order statuses the webhook may move forward through. refunded and cancelled
+// are absent on purpose: once an order is there, an admin owns it.
+const STATUS_RANK = { pending: 0, paid: 1, shipped: 2, delivered: 3 };
+
+// The order status a BoxNow event should set, or null to leave it as is. Only
+// moves forward (delivered never falls back to shipped); a cancelling event may
+// end any order that is still in progress.
+function nextOrderStatus(current, target) {
+  const from = current ?? "pending";
+  if (!target || target === from || !(from in STATUS_RANK)) return null;
+  if (target === "cancelled") return target;
+  return STATUS_RANK[target] > STATUS_RANK[from] ? target : null;
+}
+
 // BoxNow signs the HMAC over the RAW bytes of the `data` object. Re-serializing
 // the parsed object can reorder keys or change whitespace and break verification
 // (the BoxNow guide warns against this), so isolate the exact `data` object
@@ -82,14 +96,16 @@ export async function POST(req) {
     return new NextResponse("Unauthorized", { status: 401 });
   }
 
-  const { parcelId, event } = body.data ?? {};
+  // data.time is when BoxNow created the event (the outer `time` is only the
+  // dispatch time).
+  const { parcelId, event, time: eventTime } = body.data ?? {};
 
   if (!parcelId || !event) {
     return NextResponse.json({ ok: true });
   }
 
   const order = await backendClient.fetch(
-    `*[_type == "order" && boxNowParcelId == $parcelId][0]{ _id, status }`,
+    `*[_type == "order" && boxNowParcelId == $parcelId][0]{ _id, _rev, status, boxNowEventTime }`,
     { parcelId }
   );
 
@@ -97,9 +113,24 @@ export async function POST(req) {
     return NextResponse.json({ ok: true });
   }
 
-  const patch = backendClient.patch(order._id).set({ boxNowParcelStatus: event });
-  const newStatus = EVENT_TO_STATUS[event];
-  if (newStatus && newStatus !== order.status) {
+  // BoxNow's guide: use data.time to drop invalid or duplicate updates. An event
+  // no newer than the one already applied is a late retry or a repeat; answer
+  // 200 so BoxNow stops resending it.
+  const eventMs = Date.parse(eventTime);
+  const appliedMs = Date.parse(order.boxNowEventTime);
+  if (!Number.isNaN(eventMs) && !Number.isNaN(appliedMs) && eventMs <= appliedMs) {
+    return NextResponse.json({ ok: true });
+  }
+
+  // ifRevisionId: two events landing together must not both pass the time check
+  // and then overwrite each other. The loser gets a 500 and BoxNow retries it,
+  // by which time the check above sees the winner's time.
+  const patch = backendClient
+    .patch(order._id)
+    .ifRevisionId(order._rev)
+    .set({ boxNowParcelStatus: event, ...(Number.isNaN(eventMs) ? {} : { boxNowEventTime: eventTime }) });
+  const newStatus = nextOrderStatus(order.status, EVENT_TO_STATUS[event]);
+  if (newStatus) {
     patch.set({ status: newStatus });
   }
 
