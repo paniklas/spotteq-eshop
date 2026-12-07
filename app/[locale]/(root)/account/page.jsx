@@ -7,17 +7,9 @@ import { getOrCreateUserInfo } from "@/sanity/getData/getOrCreateUserInfo";
 import { getFirstOrderPromoPercent } from "@/sanity/getData/getFirstOrderPromo";
 import { getUserOrders } from "@/sanity/getData/getUserOrders";
 import { formatPrice } from "@/utils/formatPrice";
+import { ORDER_STATUS_STYLES, DEFAULT_ORDER_STATUS_STYLE } from "@/lib/order-status";
 
 export const dynamic = "force-dynamic";
-
-const STATUS_STYLES = {
-    delivered: "bg-teal-accent/15 text-black-custom",
-    shipped: "bg-blue-100 text-blue-700",
-    paid: "bg-gray-soft text-black-custom",
-    pending: "bg-orange-accent/15 text-orange-accent",
-    refunded: "bg-gray-soft text-gray-text",
-    cancelled: "bg-gray-soft text-gray-text",
-};
 
 const StatCard = ({ icon: Icon, value, label }) => (
     <div className="bg-white-custom rounded-xl xl:rounded-2xl p-3 xl:p-6 flex flex-col gap-1.5 xl:gap-3">
@@ -148,7 +140,7 @@ export default async function OverviewPage({ params }) {
                                 </div>
                                 <div className="flex items-center gap-4 shrink-0">
                                     <span className="font-aeonik text-[14px] text-black-custom">{formatPrice(order.totalPrice)}€</span>
-                                    <span className={`font-aeonik text-[11px] px-2.5 py-1 rounded-full ${STATUS_STYLES[order.status] ?? "bg-gray-soft text-gray-text"}`}>
+                                    <span className={`font-aeonik text-[11px] px-2.5 py-1 rounded-full ${ORDER_STATUS_STYLES[order.status] ?? DEFAULT_ORDER_STATUS_STYLE}`}>
                                         {t(`status.${order.status}`)}
                                     </span>
                                 </div>

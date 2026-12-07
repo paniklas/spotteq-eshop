@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { ChevronDown, Package, MapPin, Truck } from "lucide-react";
 import { formatPrice } from "@/utils/formatPrice";
+import { ORDER_STATUS_STYLES, DEFAULT_ORDER_STATUS_STYLE } from "@/lib/order-status";
 
 // BoxNow parcel status -> badge style (app badge palette). The pickup-ready state
 // is the most prominent (solid brand green) since it's the one the customer must
@@ -69,6 +70,11 @@ const OrderCard = ({ order }) => {
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                     <span className="font-aeonik text-[15px] text-black-custom">{formatPrice(order.totalPrice)}€</span>
+                    {order.status && (
+                        <span className={`font-aeonik text-[11px] px-2.5 py-1 rounded-full ${ORDER_STATUS_STYLES[order.status] ?? DEFAULT_ORDER_STATUS_STYLE}`}>
+                            {t.has(`status.${order.status}`) ? t(`status.${order.status}`) : order.status}
+                        </span>
+                    )}
                     <ChevronDown size={18} className={`text-gray-text transition-transform ${open ? "rotate-180" : ""}`} />
                 </div>
             </button>
